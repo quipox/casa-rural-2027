@@ -779,7 +779,7 @@ function cnum(k,d){var v=parseFloat(String(COST[k]==null?"":COST[k]).replace(","
 function eur(x){return (Math.round(x*100)/100).toFixed(2).replace(".",",")+" €"}
 function defNights(f){var k=famKey(f);if(NIGHTS[k]!=null)return +NIGHTS[k];return f.n==="0"?0:(f.n==="1"?1:2)}
 function calcHTML(att){
-  if(COST.wKid==null)COST.wKid="0.5";if(COST.wBaby==null)COST.wBaby="0";if(!COST.depMode)COST.depMode="pct";if(!COST.dogPer)COST.dogPer="stay";if(!COST.fMode)COST.fMode="prop";
+  if(COST.wKid==null)COST.wKid="1";if(COST.wBaby==null)COST.wBaby="0";if(!COST.depMode)COST.depMode="pct";if(!COST.dogPer)COST.dogPer="stay";if(!COST.fMode)COST.fMode="prop";
   function inp(k,lab,unit){
     if(k==="dep")return '<div><label class="f" for="c_dep">'+lab+'</label><div style="display:flex;gap:6px"><input type="number" inputmode="decimal" min="0" id="c_dep" data-c="dep" value="'+esc(COST.dep||"")+'" placeholder="Ex.: 30"><select id="c_depMode" data-c="depMode" style="width:auto"><option value="pct"'+(COST.depMode==="pct"?" selected":"")+'>% del preu</option><option value="eur"'+(COST.depMode==="eur"?" selected":"")+'>€ en total</option></select></div></div>';
     if(k==="dogFee")return '<div><label class="f" for="c_dogFee">'+lab+'</label><div style="display:flex;gap:6px"><input type="number" inputmode="decimal" min="0" id="c_dogFee" data-c="dogFee" value="'+esc(COST.dogFee||"")+'" placeholder="0"><select id="c_dogPer" data-c="dogPer" style="width:auto"><option value="stay"'+(COST.dogPer==="stay"?" selected":"")+'>per estada</option><option value="night"'+(COST.dogPer==="night"?" selected":"")+'>per nit</option></select></div></div>';
@@ -798,7 +798,7 @@ function calcHTML(att){
    +'<p class="muted" id="stateMsg" style="margin:8px 0 0"></p></section>';
 }
 function computeCalc(att){
-  var wKid=cnum("wKid",0.5),wBaby=cnum("wBaby",0);
+  var wKid=cnum("wKid",1),wBaby=cnum("wBaby",0);
   var house=cnum("house",0),clean=cnum("clean",0),extra=cnum("extra",0),dogFee=cnum("dogFee",0),tax=cnum("tax",0),dep=cnum("dep",0),fianca=cnum("fianca",0),dayFee=cnum("dayFee",0);
   var L=att.map(function(f){
     var n=defNights(f),kids=0;f.k.forEach(function(a){kids+=a<3?wBaby:(a<12?wKid:1)});
@@ -832,7 +832,7 @@ function renderCalc(att){
 function calcText(att){
   var c=computeCalc(att),lines=["🏡 Pitxi Escapada Rural 2027 · repartiment","",
    "Casa: "+eur(c.house)+(c.clean?" + neteja "+eur(c.clean):"")+(c.extra?" + extres "+eur(c.extra):""),
-   "Es reparteix per persona i nit: adult "+eur(c.up)+"/nit"+(cnum("wKid",0.5)>0?", nens 3–11 "+eur(c.up*cnum("wKid",0.5))+"/nit":"")+(cnum("wBaby",0)>0?", bebès "+eur(c.up*cnum("wBaby",0))+"/nit":", bebès gratis")+".",""];
+   "Es reparteix per persona i nit: adult "+eur(c.up)+"/nit"+(cnum("wKid",1)>0?", nens 3–11 "+eur(c.up*cnum("wKid",1))+"/nit":"")+(cnum("wBaby",0)>0?", bebès "+eur(c.up*cnum("wBaby",0))+"/nit":", bebès gratis")+".",""];
   c.L.filter(function(x){return x.n>=0}).forEach(function(x){
     lines.push("• "+x.f.f+": *"+eur(x.total)+"*"+(x.sen>0?" → ara "+eur(x.sen)+" (senyal) i "+eur(x.rest)+" abans d'anar-hi":"")+(x.fi>0?" · fiança "+eur(x.fi)+" (es retorna)":""));
   });
