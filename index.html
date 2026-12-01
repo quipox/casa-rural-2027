@@ -726,16 +726,41 @@ function phase2HTML(an){
     +'<div style="margin:10px 0"><button class="btn t" id="copyBrief">Copiar briefing</button></div>'
     +'<h3>On buscar</h3><div class="links"><a href="https://www.escapadarural.com" target="_blank" rel="noopener">EscapadaRural</a><a href="https://www.toprural.com" target="_blank" rel="noopener">TopRural</a><a href="https://www.clubrural.com" target="_blank" rel="noopener">ClubRural</a><a href="https://www.airbnb.es" target="_blank" rel="noopener">Airbnb</a><a href="https://www.booking.com" target="_blank" rel="noopener">Booking</a></div>'
     +'<h3>Abans de reservar</h3><ul class="muted" style="margin:0;padding-left:20px"><li>Preseleccionar 3–5 cases i votar entre totes les famílies.</li><li>Preguntar per la política de nens, gossos i soroll, i per la roba de llit per a tothom.</li><li>Confirmar la cancel·lació flexible i quant és el senyal.</li><li>Un únic responsable de la reserva; la resta li fa un Bizum de la seva part.</li></ul>'
-    +'</section>'+calcHTML(att);
+    +'</section>'+whoHTML(att,r)+calcHTML(att);
   return h;
 }
 function bindPhase2(an){
   var r=an.filter(function(x){return x.p.id===CHOSEN})[0],att=r.ok.concat(r.mb);
   $("#copyBrief").addEventListener("click",function(){copy($("#briefTxt").value)});
   bindCalc(att,r);
+  var cw=$("#copyWho");if(cw)cw.addEventListener("click",function(){var w=whoLines(att,r);copy(["🏡 Pitxi Escapada Rural 2027 · qui ve ("+r.p.label+")",""].concat(w.L.map(function(x,i){return (i+1)+". "+x.f.f+": "+x.txt})).concat(["","Total: "+att.length+" famílies · "+w.A+" adults · "+w.K+" nens · "+w.B+" bebès"]).join("\n"))});
 }
 
 
+
+
+/* ---------- Qui ve ---------- */
+function whoLines(att,r){
+  var A=0,K=0,B=0,L=[];
+  att.forEach(function(f){
+    var kids=f.k.filter(function(a){return a>=3}),babies=f.k.filter(function(a){return a<3});
+    A+=f.a;K+=kids.length;B+=babies.length;
+    var parts=[f.a+(f.a===1?" adult":" adults")];
+    if(kids.length)parts.push(kids.length+(kids.length===1?" nen":" nens")+" ("+kids.join(", ")+" anys)");
+    if(babies.length)parts.push(babies.length+(babies.length===1?" bebè":" bebès")+" ("+babies.map(function(a){return a+" anys"}).join(", ")+")");
+    var mark=r.mb.indexOf(f)>-1?" (~ si cal)":"";
+    L.push({f:f,txt:parts.join(" + ")+mark});
+  });
+  return {L:L,A:A,K:K,B:B};
+}
+function whoHTML(att,r){
+  var w=whoLines(att,r);
+  return '<section class="card"><h2>Qui ve · '+esc(r.p.label)+'</h2>'
+   +'<div class="stats"><div class="stat"><b>'+att.length+'</b><span>famílies</span></div><div class="stat"><b>'+w.A+'</b><span>adults</span></div><div class="stat"><b>'+w.K+'</b><span>nens (3+ anys)</span></div><div class="stat"><b>'+w.B+'</b><span>bebès (0–2)</span></div></div>'
+   +w.L.map(function(x,i){return '<div class="bar" style="align-items:flex-start"><span class="l" style="flex:0 0 26px">'+(i+1)+'.</span><span style="flex:1"><b>'+esc(x.f.f)+'</b><br><span class="muted">'+esc(x.txt)+'</span></span></div>'}).join("")
+   +'<p class="muted" style="margin:8px 0">Només surten les famílies que han marcat ✓ o ~ aquesta data. Les que no, no compten.</p>'
+   +'<button class="btn sec" id="copyWho">Copiar llista</button></section>';
+}
 
 /* ---------- Calculadora completa ---------- */
 var CF=[
