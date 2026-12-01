@@ -1,5 +1,5 @@
 /**
- * Pitxi Escapada Rural 2027 · receptor de respostes
+ * Pitxi Escapada Rural 2027 · receptor de respostes (v2: desa l'organització i treu les files de prova)
  * Enganxa aquest codi a Extensions → Apps Script del teu Google Sheet.
  */
 const CLAU_ORGANITZADORA = 'POSA-AQUI-LA-TEVA-CLAU';   // la clau per veure les respostes amb noms
@@ -26,6 +26,20 @@ function full_() {
   return sh;
 }
 
+// Esborra per sempre les files de prova (Família que comença per "PROVA Claude")
+function neteja_() {
+  const sh = full_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return;
+  const noms = sh.getRange(2, 2, n, 1).getValues();
+  const dades = sh.getRange(2, COLUMNES.length, n, 1).getValues();
+  for (let i = n - 1; i >= 0; i--) {
+    let f = String(noms[i][0] || '');
+    if (!f) { try { f = String((JSON.parse(dades[i][0]) || {}).f || ''); } catch (e) {} }
+    if (/^PROVA Claude/i.test(f)) sh.deleteRow(i + 2);
+  }
+}
+
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -37,7 +51,7 @@ function totes_() {
   const col = COLUMNES.length;
   return sh.getRange(2, col, n, 1).getValues()
     .map(r => { try { return JSON.parse(r[0]); } catch (e) { return null; } })
-    .filter(Boolean);
+    .filter(o => o && !/^PROVA Claude/i.test(String(o.f || '')));
 }
 
 function doPost(e) {
@@ -45,6 +59,11 @@ function doPost(e) {
   lock.waitLock(20000);
   try {
     const body = JSON.parse(e.postData.contents);
+    if (body.action === 'state') {
+      if (body.key !== CLAU_ORGANITZADORA) return json_({ ok: false, error: 'key' });
+      PropertiesService.getScriptProperties().setProperty('estat', JSON.stringify(body.state || {}));
+      return json_({ ok: true });
+    }
     const o = body.o, row = body.row || {};
     if (!o || !o.f || !o.c) return json_({ ok: false, error: 'dades' });
     const sh = full_();
@@ -72,10 +91,13 @@ function doPost(e) {
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  try { neteja_(); } catch (err) {}
   const dades = totes_();
   if (p.action === 'all') {
     if (p.key !== CLAU_ORGANITZADORA) return json_({ ok: false, error: 'key' });
-    return json_({ ok: true, data: dades });
+    let estat = null;
+    try { estat = JSON.parse(PropertiesService.getScriptProperties().getProperty('estat') || 'null'); } catch (err) {}
+    return json_({ ok: true, data: dades, state: estat });
   }
   // Mètriques anònimes: sense noms, telèfons ni textos lliures
   const anon = dades.map((o, i) => ({
